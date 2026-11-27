@@ -16,6 +16,8 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include "core/transform.hpp"
+#include "core/gameObject.hpp"
+#include "core/testComponent.hpp"
 #include "input/input_system.hpp"
 #include "time/time_manager.hpp"
 #include "renderer/camera.hpp"
@@ -83,10 +85,20 @@ auto gep::game::run() -> void
 	renderer::texture tex{ "assets/awesomeface.png" };
 	auto speed = 5.0f; 
 
-	// i=postition change, 2=rotation change, 3=scale change
+
 	core::transform transform0{ glm::vec3{ -5.0f, 0.0f, 0.0f }, 0.0f, glm::vec3{ 2.0f } };  // moves up and down
 	core::transform transform1{ glm::vec3{ 0.0f, 0.0f, 0.0f }, 0.0f, glm::vec3{ 3.0f } };   // rotates
 	core::transform transform2{ glm::vec3{ 5.0f, 0.0f, 0.0f }, 15.0f, glm::vec3{ 2.0f } };  // pulses in size
+
+
+	// test gameObject and components
+	core::GameObject test_object{};
+	auto* test_add1 = test_object.add_component<core::TestComponent1>();
+	auto* test_add2 = test_object.add_component<core::TestComponent2>();
+
+	auto* test_get1 = test_object.get_component<core::TestComponent1>();
+	auto* test_get2 = test_object.get_component<core::TestComponent2>();
+
 
 	float elapsed_time = 0.0f;
 
@@ -98,6 +110,9 @@ auto gep::game::run() -> void
 		elapsed_time += delta_time;
 
 		input_system.update();
+
+		// Test the gameObject component update
+		test_object.update(delta_time);
 
 		SDL_Event event;
 		while (SDL_PollEvent(&event))

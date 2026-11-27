@@ -13,6 +13,9 @@ add_executable(GEP26S
 	"renderer/texture.cpp"
 	"renderer/camera.hpp"
 	"renderer/camera.cpp"
+	"core/IComponent.hpp"
+	"core/gameObject.hpp"
+	"core/gameObject.cpp"
 )
 
 target_include_directories(GEP26S PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
