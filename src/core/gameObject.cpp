@@ -1,4 +1,4 @@
-#include "GameObject.hpp"
+#include "gameObject.hpp"
 
 namespace gep::core
 {

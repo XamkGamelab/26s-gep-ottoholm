@@ -2,6 +2,7 @@
 #include <memory>
 #include <vector>
 #include "IComponent.hpp"
+#include "transform.hpp"
 
 namespace gep::core
 {
@@ -9,6 +10,9 @@ namespace gep::core
 	{
 	public:
 		GameObject() = default;
+
+		// Transform of the gameObject
+		auto get_transform() noexcept -> transform& { return object_transform; }
 
 		// Creates T type component and attaches it to this GameObject and returns the non-owning pointer 
 		template<typename T>
@@ -38,8 +42,11 @@ namespace gep::core
 		auto update(float delta_time) -> void;
 
 	private:
+
+		transform object_transform;
+
 		// GameObject can store different types of components
-		// And if the game”bject is destroyed the components are also from this vector
+		// if the gameObject is destroyed the components are also destroyed
 		std::vector<std::unique_ptr<IComponent>> components;
 	};
 }

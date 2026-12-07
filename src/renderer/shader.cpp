@@ -16,19 +16,33 @@ namespace gep::renderer
 		auto vertex_source = core::load_text_file(v_path);
 		if (!vertex_source.has_value())
 		{
+			glDeleteShader(vertexShader);
 			return;
 		}
 
 		auto success = compile_shader(vertexShader, vertex_source.value().c_str());
+		if (!success)
+		{
+			glDeleteShader(vertexShader);
+			return;
+		}
 
 		fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
 		auto frag_source = core::load_text_file(f_path);
 		if (!frag_source.has_value())
 		{
+			glDeleteShader(vertexShader);
+			glDeleteShader(fragmentShader);
 			return;
 		}
 
 		success = compile_shader(fragmentShader, frag_source.value().c_str());
+		if (!success)
+		{
+			glDeleteShader(vertexShader);
+			glDeleteShader(fragmentShader);
+			return;
+		}
 
 		// Shader program creation ---> OpenGL object
 		id = glCreateProgram(); // Allocation
@@ -47,6 +61,8 @@ namespace gep::renderer
 			glGetProgramInfoLog(id, log_length, nullptr, &log[0]);
 			SDL_LogError(SDL_LOG_CATEGORY_GPU,
 				"Shader program linking failed: %s", log.c_str());
+
+			clear();
 		}
 
 		glDeleteShader(vertexShader);
@@ -83,6 +99,17 @@ namespace gep::renderer
 		glUniform1i(location, value);
 	}
 
+	auto shader::set_vec4(const char* name, const glm::vec4& value) const noexcept -> void
+	{
+		int32_t location = -1;
+		if (!try_get_uniform_location(name, location))
+		{
+			return;
+		}
+
+		glUniform4fv(location, 1, glm::value_ptr(value));
+	}
+
 	auto shader::set_mat4x4(const char* name, const glm::mat4x4& value) const noexcept -> void
 	{
 		int32_t location = -1;
@@ -94,10 +121,7 @@ namespace gep::renderer
 		glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));
 	}
 
-	shader::shader(shader&& rhs) noexcept
-		: id(std::exchange(rhs.id, 0))
-	{
-	}
+	shader::shader(shader&& rhs) noexcept: id(std::exchange(rhs.id, 0)) {}
 
 	shader& shader::operator=(shader&& rhs) noexcept
 	{
@@ -109,6 +133,7 @@ namespace gep::renderer
 		clear();
 
 		id = std::exchange(rhs.id, 0);
+		return *this;
 	}
 
 	auto shader::compile_shader(uint32_t shader, const char* source) const -> bool

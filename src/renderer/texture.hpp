@@ -9,6 +9,7 @@ namespace gep::renderer
 	public:
 		texture() = default;
 		texture(std::string_view texture_path);
+		texture(int32_t texture_width, int32_t texture_height, const void* rgba_pixels);
 		~texture();
 
 		auto get_id() const noexcept -> uint32_t { return id; }
@@ -24,6 +25,7 @@ namespace gep::renderer
 		uint32_t id{ 0 };
 		uint32_t width{ 0 }, height{ 0 };
 
+		auto upload(int32_t texture_width, int32_t texture_height, const void* rgba_pixels) noexcept -> void;
 		auto clear() noexcept -> void;
 	};
 }

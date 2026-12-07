@@ -25,21 +25,13 @@ namespace gep::renderer
 
 		SDL_FlipSurface(rgba_file, SDL_FLIP_VERTICAL);
 
-		glGenTextures(1, &id);
-		glBindTexture(GL_TEXTURE_2D, id);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		glTexImage2D(
-			GL_TEXTURE_2D, 0, GL_RGBA,
-			rgba_file->w, rgba_file->h, 0,
-			GL_RGBA, GL_UNSIGNED_BYTE, rgba_file->pixels);
-
-		width = rgba_file->w;
-		height = rgba_file->h;
-		glGenerateMipmap(GL_TEXTURE_2D);
+		upload(rgba_file->w, rgba_file->h, rgba_file->pixels);
 		SDL_DestroySurface(rgba_file);
+	}
+
+	texture::texture(int32_t texture_width, int32_t texture_height, const void* rgba_pixels)
+	{
+		upload(texture_width, texture_height, rgba_pixels);
 	}
 
 	texture::~texture()
@@ -72,6 +64,26 @@ namespace gep::renderer
 		id = std::exchange(rhs.id, 0);
 		width = std::exchange(rhs.width, 0);
 		height = std::exchange(rhs.height, 0);
+
+		return *this;
+	}
+
+	auto texture::upload(int32_t texture_width, int32_t texture_height, const void* rgba_pixels) noexcept -> void
+	{
+		glGenTextures(1, &id);
+		glBindTexture(GL_TEXTURE_2D, id);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexImage2D(
+			GL_TEXTURE_2D, 0, GL_RGBA,
+			texture_width, texture_height, 0,
+			GL_RGBA, GL_UNSIGNED_BYTE, rgba_pixels);
+
+		width = texture_width;
+		height = texture_height;
+		glGenerateMipmap(GL_TEXTURE_2D);
 	}
 
 	auto texture::clear() noexcept -> void

@@ -17,11 +17,13 @@
 
 #include "core/transform.hpp"
 #include "core/gameObject.hpp"
-#include "core/testComponent.hpp"
+#include "core/scene.hpp"
+#include "core/resourceManager.hpp"
 #include "input/input_system.hpp"
 #include "time/time_manager.hpp"
 #include "renderer/camera.hpp"
 #include "renderer/renderer_2d.hpp"
+#include "renderer/spriteRenderer.hpp"
 #include "renderer/texture.hpp"
 
 auto gep::game::init() noexcept -> bool
@@ -39,7 +41,7 @@ auto gep::game::init() noexcept -> bool
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
-	// Kaikkien jutuskojen tarkistus, että ei oo tyhjiä, muuten erroria naamariin
+	// Kaikkien jutuskojen tarkistus, jotta ei oo null, muuten erroria naamariin
 	window_handle = SDL_CreateWindow("Gep", 1280, 720, SDL_WINDOW_RESIZABLE | SDL_WINDOW_OPENGL);
 	if (window_handle == nullptr)
 	{
@@ -79,26 +81,38 @@ auto gep::game::run() -> void
 
 	auto& input_system = input::input_system::instance();
 	auto& time_manager = time::time_manager::instance();
+	auto& resource_manager = core::ResourceManager::instance();
 
 	renderer::renderer_2d renderer{};
-	renderer::camera camera{ window_width, window_height, 5.0f };
-	renderer::texture tex{ "assets/awesomeface.png" };
-	auto speed = 5.0f; 
+	core::Scene scene{ window_width, window_height, 5.0f };
+	auto& camera = scene.get_camera();
+	const auto face_path = "assets/awesomeface.png";
+	auto speed = 5.0f;
 
 
-	core::transform transform0{ glm::vec3{ -5.0f, 0.0f, 0.0f }, 0.0f, glm::vec3{ 2.0f } };  // moves up and down
-	core::transform transform1{ glm::vec3{ 0.0f, 0.0f, 0.0f }, 0.0f, glm::vec3{ 3.0f } };   // rotates
-	core::transform transform2{ glm::vec3{ 5.0f, 0.0f, 0.0f }, 15.0f, glm::vec3{ 2.0f } };  // pulses in size
+	core::GameObject* moving_object = scene.add_game_object();   // up and down
+	moving_object->get_transform().set_position(glm::vec3{ -5.0f, 0.0f, 0.0f });
+	moving_object->get_transform().set_scale(glm::vec3{ 2.0f });
+	auto* moving_sprite = moving_object->add_component<renderer::SpriteRenderer>();
+	moving_sprite->set_texture(resource_manager.load_texture(face_path));
 
+	core::GameObject* rotating_object = scene.add_game_object(); // rotates
+	rotating_object->get_transform().set_scale(glm::vec3{ 3.0f });
+	auto* rotating_sprite = rotating_object->add_component<renderer::SpriteRenderer>();
+	rotating_sprite->set_texture(resource_manager.load_texture(face_path));
 
-	// test gameObject and components
-	core::GameObject test_object{};
-	auto* test_add1 = test_object.add_component<core::TestComponent1>();
-	auto* test_add2 = test_object.add_component<core::TestComponent2>();
+	core::GameObject* pulsing_object = scene.add_game_object();  // size changes
+	pulsing_object->get_transform().set_position(glm::vec3{ 5.0f, 0.0f, 0.0f });
+	pulsing_object->get_transform().set_rotation(15.0f);
+	pulsing_object->get_transform().set_scale(glm::vec3{ 2.0f });
+	auto* pulsing_sprite = pulsing_object->add_component<renderer::SpriteRenderer>();
+	pulsing_sprite->set_texture(resource_manager.load_texture(face_path));
 
-	auto* test_get1 = test_object.get_component<core::TestComponent1>();
-	auto* test_get2 = test_object.get_component<core::TestComponent2>();
-
+	core::GameObject* color_object = scene.add_game_object();    // untextured rectangle
+	color_object->get_transform().set_position(glm::vec3{ 0.0f, -3.0f, 0.0f });
+	auto* color_sprite = color_object->add_component<renderer::SpriteRenderer>();
+	color_sprite->set_size(glm::vec2{ 1.0f, 1.0f });
+	color_sprite->set_color(glm::vec4{ 0.0f, 0.0f, 1.0f, 1.0f });
 
 	float elapsed_time = 0.0f;
 
@@ -110,9 +124,6 @@ auto gep::game::run() -> void
 		elapsed_time += delta_time;
 
 		input_system.update();
-
-		// Test the gameObject component update
-		test_object.update(delta_time);
 
 		SDL_Event event;
 		while (SDL_PollEvent(&event))
@@ -161,14 +172,14 @@ auto gep::game::run() -> void
 		}
 
 		// Change pos, rotation and scale every frame
-		transform0.set_position(glm::vec3{ -5.0f, std::sin(elapsed_time * 2.0f) * 2.0f, 0.0f });
-		transform1.rotate(90.0f * delta_time); 
-		transform2.set_scale(glm::vec3{ 2.0f + std::sin(elapsed_time * 3.0f) * 0.5f });
+		moving_object->get_transform().set_position(glm::vec3{ -5.0f, std::sin(elapsed_time * 2.0f) * 2.0f, 0.0f });
+		rotating_object->get_transform().rotate(90.0f * delta_time);
+		pulsing_object->get_transform().set_scale(glm::vec3{ 2.0f + std::sin(elapsed_time * 3.0f) * 0.5f });
 
+		// Scene updates and rederers
+		scene.update(delta_time);
 		renderer.clear();
-		renderer.draw_quad(transform0, tex, camera);
-		renderer.draw_quad(transform1, tex, camera);
-		renderer.draw_quad(transform2, tex, camera);
+		scene.render(renderer);
 
 		SDL_GL_SwapWindow(window_handle);
 	}
@@ -176,6 +187,8 @@ auto gep::game::run() -> void
 
 auto gep::game::shutdown() noexcept -> void
 {
+	core::ResourceManager::instance().clear();
+
 	if (gl_context != nullptr)
 	{
 		SDL_GL_DestroyContext(gl_context);
